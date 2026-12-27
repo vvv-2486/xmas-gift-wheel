@@ -1,0 +1,1124 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>聖誕節交換禮物推薦轉盤 🎄</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- Tone.js for Sound Effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    /* 自訂聖誕主題樣式與動畫 */
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: linear-gradient(135deg, #1b4332 0%, #081c15 50%, #2d1414 100%);
+      color: #fefae0;
+      overflow-x: hidden;
+    }
+
+    /* 飄雪背景層 */
+    #snowCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 撒花慶祝層 */
+    #confettiCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* 玻璃擬態卡片 */
+    .xmas-card {
+      background: rgba(255, 250, 240, 0.96);
+      color: #2b2d42;
+      border: 2px solid #d4af37;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), 0 0 15px rgba(212, 175, 55, 0.2);
+    }
+
+    /* 轉盤容器陰影 */
+    .wheel-wrapper {
+      position: relative;
+      filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.5));
+    }
+
+    /* 提示按鈕脈衝動畫 */
+    @keyframes floatPulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.04); }
+    }
+    .animate-float-pulse {
+      animation: floatPulse 1.8s ease-in-out infinite;
+    }
+
+    /* 中央按鈕發光 */
+    @keyframes glowGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.7), 0 8px 20px rgba(0,0,0,0.4); }
+      50% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0), 0 8px 25px rgba(0,0,0,0.5); }
+    }
+    .btn-spin-glow {
+      animation: glowGold 2s infinite;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d4af37;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #b8962e;
+    }
+
+    /* 彈窗進場動畫 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.85) translateY(20px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    /* 隱藏 number input 箭頭微調 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen relative">
+  <!-- 背景飄雪畫布 -->
+  <canvas id="snowCanvas"></canvas>
+  <!-- 慶祝撒花畫布 -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- 主內容容器 -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 py-6 sm:py-8">
+    <!-- 頁首標題 -->
+    <header class="text-center mb-6 sm:mb-8">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-800/80 border border-amber-300/60 text-amber-200 text-xs sm:text-sm font-medium mb-3 shadow-md">
+        <span>🎄</span>
+        <span>Merry Christmas 2026</span>
+        <span>✨</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl md:text-5xl font-black tracking-wide text-amber-50 drop-shadow-lg">
+        聖誕節交換禮物<span class="text-amber-300">推薦轉盤</span>
+      </h1>
+      <p class="text-amber-100/85 mt-2 text-sm sm:text-base max-w-2xl mx-auto">
+        不知道要送什麼？輸入要送的人年紀、性別與預算，以及想送好禮物還是壞禮物，系統立刻幫你篩選台灣超實用/超搞笑禮物並放進幸運轉盤！
+      </p>
+      <!-- 音效開關 -->
+      <div class="mt-3 flex justify-center">
+        <button id="soundToggleBtn" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-white/15 hover:bg-white/25 border border-white/25 text-amber-100 transition cursor-pointer">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">音效：開啟</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主要版面：左側條件設定 + 右側轉盤互動 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- 左側：條件篩選設定區 -->
+      <section class="lg:col-span-5 xmas-card rounded-3xl p-5 sm:p-6">
+        <div class="flex items-center justify-between border-b-2 border-amber-200/70 pb-3 mb-4">
+          <h2 class="text-lg sm:text-xl font-bold text-red-800 flex items-center gap-2">
+            <span>🎁</span> 送禮條件設定
+          </h2>
+          <span id="dbCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-800">
+            內建 54 種禮物
+          </span>
+        </div>
+
+        <form id="filterForm" class="space-y-4">
+          <!-- 0. 禮物類型（好禮物 / 壞禮物 / 隨機混搭） -->
+          <div>
+            <span class="block text-sm font-bold text-gray-700 mb-2">
+              禮物類型（好禮物 / 壞禮物）
+            </span>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-xl border-2 border-amber-200 bg-white hover:bg-green-50 cursor-pointer transition select-none has-[:checked]:border-green-700 has-[:checked]:bg-green-50 has-[:checked]:text-green-900">
+                <input type="radio" name="giftType" value="good" class="sr-only" checked />
+                <span class="text-lg">😇</span>
+                <span class="text-xs font-bold">天使好禮物</span>
+              </label>
+              <label class="flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-xl border-2 border-amber-200 bg-white hover:bg-purple-50 cursor-pointer transition select-none has-[:checked]:border-purple-700 has-[:checked]:bg-purple-50 has-[:checked]:text-purple-900">
+                <input type="radio" name="giftType" value="bad" class="sr-only" />
+                <span class="text-lg">😈</span>
+                <span class="text-xs font-bold">惡魔壞禮物</span>
+              </label>
+              <label class="flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-xl border-2 border-amber-200 bg-white hover:bg-amber-50 cursor-pointer transition select-none has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50 has-[:checked]:text-amber-900">
+                <input type="radio" name="giftType" value="mix" class="sr-only" />
+                <span class="text-lg">🎲</span>
+                <span class="text-xs font-bold">隨機混搭</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 1. 要送的人年紀 -->
+          <div>
+            <label for="ageSelect" class="block text-sm font-bold text-gray-700 mb-1.5">
+              要送的人的年紀
+            </label>
+            <select id="ageSelect" class="w-full rounded-xl border-2 border-amber-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-800 focus:outline-none focus:border-red-600 transition mb-2">
+              <option value="all">不限年齡</option>
+              <option value="0-12">0–12 歲（兒童）</option>
+              <option value="13-18">13–18 歲（學生／青少年）</option>
+              <option value="19-25" selected>19–25 歲（大學生／社會新鮮人）</option>
+              <option value="26-40">26–40 歲（上班族／輕熟齡）</option>
+              <option value="41-120">41 歲以上（長輩／成熟族群）</option>
+              <option value="custom">自行輸入確切年紀...</option>
+            </select>
+            <!-- 自訂年齡輸入框 -->
+            <div id="customAgeContainer" class="hidden flex items-center gap-2 mt-1">
+              <input type="number" id="customAgeInput" min="0" max="120" value="25" placeholder="輸入年齡"
+                class="w-full rounded-xl border-2 border-amber-200 bg-white px-3.5 py-2 text-sm focus:outline-none focus:border-red-600" />
+              <span class="text-sm font-medium text-gray-600 whitespace-nowrap">歲</span>
+            </div>
+          </div>
+
+          <!-- 2. 性別（複選 Checkbox） -->
+          <div>
+            <span class="block text-sm font-bold text-gray-700 mb-2">
+              要送的人的性別（可複選）
+            </span>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border-2 border-amber-200 bg-white hover:bg-red-50 cursor-pointer transition select-none has-[:checked]:border-red-700 has-[:checked]:bg-red-50 has-[:checked]:text-red-800">
+                <input type="checkbox" name="gender" value="male" class="accent-red-700 w-4 h-4" checked />
+                <span class="text-sm font-bold">男</span>
+              </label>
+              <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border-2 border-amber-200 bg-white hover:bg-red-50 cursor-pointer transition select-none has-[:checked]:border-red-700 has-[:checked]:bg-red-50 has-[:checked]:text-red-800">
+                <input type="checkbox" name="gender" value="female" class="accent-red-700 w-4 h-4" checked />
+                <span class="text-sm font-bold">女</span>
+              </label>
+              <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border-2 border-amber-200 bg-white hover:bg-green-50 cursor-pointer transition select-none has-[:checked]:border-green-700 has-[:checked]:bg-green-50 has-[:checked]:text-green-800">
+                <input type="checkbox" name="gender" value="unisex" class="accent-green-700 w-4 h-4" checked />
+                <span class="text-sm font-bold">中性/不拘</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 3. 價錢上下限 -->
+          <div>
+            <span class="block text-sm font-bold text-gray-700 mb-1.5">
+              價錢上下限（新台幣 元）
+            </span>
+            <div class="grid grid-cols-2 gap-3 items-center">
+              <div>
+                <label for="minPrice" class="block text-xs text-gray-500 mb-1">最低價（元）</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+                  <input type="number" id="minPrice" min="0" max="50000" step="50" value="300"
+                    class="w-full rounded-xl border-2 border-amber-200 bg-white pl-7 pr-3 py-2.5 text-sm font-bold text-gray-800 focus:outline-none focus:border-red-600" />
+                </div>
+              </div>
+              <div>
+                <label for="maxPrice" class="block text-xs text-gray-500 mb-1">最高價（元）</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+                  <input type="number" id="maxPrice" min="0" max="50000" step="50" value="600"
+                    class="w-full rounded-xl border-2 border-amber-200 bg-white pl-7 pr-3 py-2.5 text-sm font-bold text-gray-800 focus:outline-none focus:border-red-600" />
+                </div>
+              </div>
+            </div>
+            <!-- 快捷預算按鈕 -->
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" data-min="100" data-max="300" class="preset-price text-xs px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 font-medium transition cursor-pointer">$100-300</button>
+              <button type="button" data-min="300" data-max="500" class="preset-price text-xs px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 font-medium transition cursor-pointer">$300-500</button>
+              <button type="button" data-min="500" data-max="1000" class="preset-price text-xs px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 font-medium transition cursor-pointer">$500-1000</button>
+              <button type="button" data-min="1000" data-max="2000" class="preset-price text-xs px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 font-medium transition cursor-pointer">$1000-2000</button>
+            </div>
+          </div>
+
+          <!-- 產生推薦轉盤按鈕 -->
+          <button type="submit" id="generateBtn"
+            class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-red-700 via-red-600 to-green-800 hover:from-red-600 hover:to-green-700 text-white font-bold text-base shadow-lg hover:shadow-xl transform active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer">
+            <span>✨</span> 產生推薦轉盤
+          </button>
+        </form>
+
+        <!-- 篩選提示訊息 -->
+        <div id="filterNotice" class="hidden mt-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm leading-relaxed">
+        </div>
+
+        <!-- 查看目前轉盤清單按鈕 -->
+        <div class="mt-5 pt-4 border-t border-gray-200">
+          <button id="toggleListBtn" type="button" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-green-50 hover:bg-green-100 text-green-900 font-bold text-sm transition cursor-pointer">
+            <span class="flex items-center gap-2">
+              <span>📋</span> 目前轉盤清單（<span id="wheelCount">0</span> 項）
+            </span>
+            <span id="listArrow" class="transition-transform duration-200">▼</span>
+          </button>
+          
+          <!-- 折疊清單內容 -->
+          <div id="giftListContainer" class="hidden mt-3 max-h-56 overflow-y-auto space-y-2 pr-1">
+            <!-- 由 JS 動態填入 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 右側：轉盤互動區 -->
+      <section class="lg:col-span-7 flex flex-col items-center">
+        
+        <!-- 提示文字（按一下） -->
+        <div id="spinHint" class="animate-float-pulse mb-3 inline-flex items-center gap-2 px-5 py-2 rounded-full bg-amber-300 text-red-900 font-black text-sm sm:text-base shadow-lg border-2 border-white">
+          <span>👆</span> 按一下轉盤中央開始抽禮物！
+        </div>
+
+        <!-- 轉盤主體 -->
+        <div class="wheel-wrapper w-full max-w-[440px] aspect-square flex items-center justify-center relative">
+          <!-- 頂部指針 -->
+          <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none drop-shadow-md">
+            <svg width="46" height="52" viewBox="0 0 46 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M23 50L5 14C2.5 8 6.5 2 13 2H33C39.5 2 43.5 8 41 14L23 50Z" fill="#D4AF37" stroke="#FFFFFF" stroke-width="3"/>
+              <circle cx="23" cy="14" r="5" fill="#9B2226"/>
+            </svg>
+          </div>
+
+          <!-- Canvas 轉盤 -->
+          <canvas id="wheelCanvas" class="w-full h-full rounded-full cursor-pointer"></canvas>
+
+          <!-- 中央旋轉按鈕 -->
+          <button id="spinBtn" type="button"
+            class="btn-spin-glow absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-red-700 to-red-900 border-4 border-amber-300 text-amber-50 flex flex-col items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer select-none">
+            <span class="text-xl sm:text-2xl mb-0.5">🎅</span>
+            <span class="text-xs sm:text-sm font-black tracking-wide leading-tight">按一下<br>抽禮物</span>
+          </button>
+        </div>
+
+        <!-- 轉盤下方輔助狀態 -->
+        <div class="mt-4 flex flex-wrap justify-center gap-3">
+          <button id="restoreRemovedBtn" type="button" class="hidden px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-amber-200/40 text-amber-100 text-xs sm:text-sm font-medium transition cursor-pointer">
+            🔄 恢復已排除的禮物
+          </button>
+        </div>
+
+        <!-- 已決定的禮物紀錄區 -->
+        <div id="decidedSection" class="w-full max-w-[540px] mt-6 hidden">
+          <div class="xmas-card rounded-3xl p-5 border-2 border-green-500">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-lg font-black text-green-800 flex items-center gap-2">
+                <span>🎉</span> 已決定的交換禮物
+              </h3>
+              <button id="clearDecidedBtn" type="button" class="text-xs text-gray-500 hover:text-red-600 underline cursor-pointer">
+                清空紀錄
+              </button>
+            </div>
+            <div id="decidedList" class="space-y-2.5">
+              <!-- 由 JS 動態填入 -->
+            </div>
+            <div class="mt-4 text-center">
+              <button id="restartBtn" type="button" class="px-5 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 text-white font-bold text-sm transition cursor-pointer">
+                再選一個／重新開始
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </div>
+
+  <!-- 抽中禮物後的確認彈窗 (Modal) -->
+  <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="animate-pop-in w-full max-w-md xmas-card rounded-3xl p-6 sm:p-7 text-center relative overflow-hidden">
+      <!-- 頂部聖誕裝飾條 -->
+      <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-red-700 via-amber-400 to-green-700"></div>
+
+      <div class="text-5xl mb-2 mt-1" id="modalEmoji">🎁</div>
+      <div id="modalTypeBadge" class="inline-block px-3 py-1 rounded-full bg-green-100 text-green-800 text-xs font-bold mb-2">
+        😇 天使好禮物
+      </div>
+
+      <h3 id="modalGiftName" class="text-2xl sm:text-3xl font-black text-gray-900 mb-2">
+        香氛蠟燭禮盒
+      </h3>
+
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-sm font-bold mb-3">
+        <span>💰</span> 預估價格：<span id="modalGiftPrice">$350 ~ $600</span>
+      </div>
+
+      <p id="modalGiftReason" class="text-gray-600 text-sm sm:text-base leading-relaxed bg-gray-50 p-3.5 rounded-2xl border border-gray-200 mb-4">
+        推薦原因會顯示在這裡。
+      </p>
+
+      <div class="text-lg font-black text-red-800 mb-4">
+        要送這個嗎？
+      </div>
+
+      <!-- 暫時移除勾選 -->
+      <label class="inline-flex items-center gap-2 text-xs text-gray-600 mb-5 cursor-pointer select-none">
+        <input type="checkbox" id="removeIfReject" class="accent-red-700 w-4 h-4" />
+        <span>如果選擇不要，將此禮物從本次轉盤暫時移除</span>
+      </label>
+
+      <!-- 兩個確認按鈕 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="rejectBtn" type="button"
+          class="py-3 px-4 rounded-2xl bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold text-sm sm:text-base transition active:scale-95 cursor-pointer">
+          不，我想要別的
+        </button>
+        <button id="acceptBtn" type="button"
+          class="py-3 px-4 rounded-2xl bg-gradient-to-r from-green-700 to-green-600 hover:from-green-600 hover:to-green-500 text-white font-bold text-sm sm:text-base shadow-md transition active:scale-95 cursor-pointer">
+          好，我要這個！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 腳本邏輯 -->
+  <script>
+    /* ==========================================================================
+       1. 內建台灣常見聖誕交換禮物資料庫（共 54 種）
+       ========================================================================== */
+    const GIFT_DATABASE = [
+      // 100 - 300 元
+      { id: 1, name: "聖誕造型馬克杯", emoji: "☕", minPrice: 150, maxPrice: 300, ages: [0, 120], genders: ["unisex", "female", "male"], reason: "冬天喝熱可可或咖啡必備，應景又有質感，幾乎不踩雷。" },
+      { id: 2, name: "日韓進口零食禮盒", emoji: "🍪", minPrice: 150, maxPrice: 300, ages: [0, 120], genders: ["unisex", "female", "male"], reason: "吃得掉的禮物最安全！聖誕節大家一起分享更有氣氛。" },
+      { id: 3, name: "發熱暖暖包/暖手貼組", emoji: "🔥", minPrice: 100, maxPrice: 250, ages: [12, 120], genders: ["unisex", "female", "male"], reason: "寒流來襲超實用，尤其是造型暖暖包或可愛包裝更受歡迎。" },
+      { id: 4, name: "香氛護手霜組合", emoji: "🧴", minPrice: 200, maxPrice: 380, ages: [13, 120], genders: ["female", "unisex"], reason: "冬季乾冷必備小物，香味舒服又不佔空間，送禮很大方。" },
+      { id: 5, name: "可愛絨毛保暖襪", emoji: "🧦", minPrice: 120, maxPrice: 280, ages: [0, 60], genders: ["unisex", "female", "male"], reason: "聖誕節就是要送襪子！居家保暖超舒服，價格親民好入手。" },
+      { id: 6, name: "文創帆布環保提袋", emoji: "🛍️", minPrice: 180, maxPrice: 350, ages: [13, 45], genders: ["unisex", "female", "male"], reason: "台灣人日常出門超常用，挑一款設計簡約的款式絕對會被使用。" },
+      { id: 7, name: "超商/咖啡禮品卡", emoji: "🎫", minPrice: 200, maxPrice: 500, ages: [13, 120], genders: ["unisex", "female", "male"], reason: "不知道對方喜歡什麼時的終極實用解，自己買咖啡最開心。" },
+      { id: 8, name: "舒壓療癒捏捏樂", emoji: "🧸", minPrice: 100, maxPrice: 250, ages: [0, 30], genders: ["unisex", "female", "male"], reason: "上班上課壓力大時捏一下超療癒，價格便宜又好玩。" },
+      { id: 9, name: "泡湯入浴劑禮盒", emoji: "🛁", minPrice: 180, maxPrice: 350, ages: [18, 120], genders: ["unisex", "female", "male"], reason: "冷冷的冬天回家泡個熱水澡或泡腳，身心都能好好放鬆。" },
+      { id: 10, name: "精美桌曆/手帳本", emoji: "📒", minPrice: 180, maxPrice: 350, ages: [13, 55], genders: ["unisex", "female", "male"], reason: "年底交換禮物送隔年的手帳或桌曆，剛剛好迎接新的一年！" },
+      { id: 11, name: "造型鑰匙圈/吊飾", emoji: "🔑", minPrice: 150, maxPrice: 300, ages: [0, 35], genders: ["unisex", "female", "male"], reason: "掛在包包或鑰匙上超可愛，挑熱門IP或文創款更有記憶點。" },
+      { id: 12, name: "蒸汽熱敷眼罩組", emoji: "😴", minPrice: 180, maxPrice: 350, ages: [15, 120], genders: ["unisex", "female", "male"], reason: "現代人3C用眼過度，睡前敷一片超舒服，實用度滿分。" },
+
+      // 300 - 600 元
+      { id: 13, name: "不鏽鋼保溫隨行杯", emoji: "🥤", minPrice: 350, maxPrice: 650, ages: [13, 120], genders: ["unisex", "female", "male"], reason: "手搖飲或咖啡族最愛，環保又能折5元，非常受歡迎。" },
+      { id: 14, name: "香氛蠟燭禮盒", emoji: "🕯️", minPrice: 350, maxPrice: 650, ages: [18, 50], genders: ["female", "unisex"], reason: "聖誕節氣氛製造機，點起來房間香香的，儀式感直接拉滿。" },
+      { id: 15, name: "濾掛咖啡精品禮盒", emoji: "☕", minPrice: 300, maxPrice: 580, ages: [20, 120], genders: ["unisex", "male", "female"], reason: "上班族每日續命必需品，包裝質感好又不用擔心不合身。" },
+      { id: 16, name: "人氣保濕面膜禮盒", emoji: "✨", minPrice: 300, maxPrice: 550, ages: [18, 60], genders: ["female", "unisex"], reason: "冬天保濕非常重要，實用的消耗品收到的人通常都很開心。" },
+      { id: 17, name: "派對互動桌遊", emoji: "🎲", minPrice: 350, maxPrice: 700, ages: [8, 40], genders: ["unisex", "male", "female"], reason: "跨年或聖誕聚會馬上就能拆開來玩，瞬間炒熱現場氣氛！" },
+      { id: 18, name: "U型記憶棉頸枕", emoji: "💤", minPrice: 300, maxPrice: 600, ages: [13, 120], genders: ["unisex", "male", "female"], reason: "辦公室午休、搭高鐵或出國旅行必備，舒適又貼心。" },
+      { id: 19, name: "可愛療癒小夜燈", emoji: "💡", minPrice: 300, maxPrice: 550, ages: [0, 35], genders: ["unisex", "female", "male"], reason: "擺在床頭或書桌超可愛，柔和燈光讓冬夜變得更溫暖。" },
+      { id: 20, name: "質感台灣茶葉禮盒", emoji: "🍵", minPrice: 350, maxPrice: 650, ages: [25, 120], genders: ["unisex", "male", "female"], reason: "送給長輩或愛喝茶的朋友超適合，香氣迷人又具台灣特色。" },
+      { id: 21, name: "磁吸式手機支架", emoji: "📱", minPrice: 300, maxPrice: 550, ages: [16, 55], genders: ["unisex", "male", "female"], reason: "追劇、視訊或充電都方便，小巧精緻的現代人必備3C配件。" },
+      { id: 22, name: "USB 恆溫保暖杯墊", emoji: "♨️", minPrice: 300, maxPrice: 500, ages: [18, 65], genders: ["unisex", "female", "male"], reason: "寒冬在電腦前工作也能隨時喝到溫熱飲品，超級貼心。" },
+      { id: 23, name: "迷你桌面吸塵器", emoji: "🧹", minPrice: 280, maxPrice: 480, ages: [6, 40], genders: ["unisex", "male", "female"], reason: "清理鍵盤灰塵或橡皮擦屑超療癒，小朋友與上班族都喜歡。" },
+      { id: 24, name: "盲盒公仔擺飾組", emoji: "🎎", minPrice: 300, maxPrice: 550, ages: [6, 35], genders: ["unisex", "female", "male"], reason: "享受雙重抽獎的樂趣！拆開那一刻充滿驚喜感。" },
+      { id: 25, name: "毛絨披肩小毯子", emoji: "🧣", minPrice: 320, maxPrice: 580, ages: [0, 120], genders: ["female", "unisex"], reason: "追劇蓋腿或冷氣房必備，觸感柔軟保暖，冬天超受歡迎。" },
+      { id: 26, name: "擴香瓶/室內香氛", emoji: "🌿", minPrice: 350, maxPrice: 650, ages: [20, 60], genders: ["unisex", "female", "male"], reason: "木質或白茶香調最受歡迎，提升居家質感又不用點火。" },
+      { id: 27, name: "自動開合摺疊雨傘", emoji: "☂️", minPrice: 350, maxPrice: 600, ages: [13, 120], genders: ["unisex", "male", "female"], reason: "台灣多雨必備，一鍵開收超方便，挑耐看的純色款超百搭。" },
+      { id: 28, name: "手工果醬/蜂蜜禮盒", emoji: "🍯", minPrice: 320, maxPrice: 600, ages: [20, 120], genders: ["unisex", "female", "male"], reason: "抹吐司或泡熱飲都超美味，天然健康的暖心選擇。" },
+      { id: 29, name: "桌面小型加濕器", emoji: "💧", minPrice: 300, maxPrice: 550, ages: [16, 50], genders: ["unisex", "female", "male"], reason: "改善辦公室冷暖氣乾燥問題，有些還附帶氣氛燈功能。" },
+
+      // 600 - 1000 元
+      { id: 30, name: "快充行動電源", emoji: "🔋", minPrice: 550, maxPrice: 990, ages: [13, 60], genders: ["unisex", "male", "female"], reason: "現代人外出最怕手機沒電，口袋型或自帶線款超搶手！" },
+      { id: 31, name: "迷你藍牙音響/喇叭", emoji: "🔊", minPrice: 600, maxPrice: 1000, ages: [13, 45], genders: ["unisex", "male", "female"], reason: "露營、洗澡或在家放聖誕歌都超有感覺，音量小巧震撼。" },
+      { id: 32, name: "樂高/積木創意擺飾", emoji: "🧱", minPrice: 500, maxPrice: 1000, ages: [6, 40], genders: ["unisex", "male", "female"], reason: "聖誕花圈或小植栽積木組，組裝有趣完成後還能當擺設。" },
+      { id: 33, name: "肩頸熱敷按摩枕", emoji: "💆", minPrice: 650, maxPrice: 1000, ages: [25, 120], genders: ["unisex", "male", "female"], reason: "針對肩頸痠痛超有感，上班族與長輩收到絕對會大讚貼心。" },
+      { id: 34, name: "質感皮件短夾/卡夾", emoji: "👛", minPrice: 600, maxPrice: 1000, ages: [18, 60], genders: ["male", "female", "unisex"], reason: "簡約皮革名片夾或零錢卡夾，低調又有品味。" },
+      { id: 35, name: "法蘭絨電熱毯", emoji: "🛌", minPrice: 700, maxPrice: 1200, ages: [20, 120], genders: ["unisex", "female", "male"], reason: "冬天被窩暖呼呼的幸福神器，怕冷的人一定會愛死。" },
+      { id: 36, name: "無線充電座", emoji: "⚡", minPrice: 550, maxPrice: 980, ages: [18, 55], genders: ["unisex", "male", "female"], reason: "告別雜亂充電線，讓書桌或床頭變得整潔又有科技感。" },
+      { id: 37, name: "質感帆布托特包", emoji: "👜", minPrice: 550, maxPrice: 950, ages: [18, 45], genders: ["female", "unisex"], reason: "容量大又好穿搭，上班裝文件或假日出遊都很適合。" },
+      { id: 38, name: "精釀啤酒/無酒精氣泡飲禮盒", emoji: "🥂", minPrice: 500, maxPrice: 950, ages: [20, 65], genders: ["unisex", "male", "female"], reason: "節慶乾杯必備，包裝通常很有設計感，氣氛滿分。" },
+      { id: 39, name: "電動牙刷入門組", emoji: "🪥", minPrice: 600, maxPrice: 1000, ages: [18, 120], genders: ["unisex", "male", "female"], reason: "提升日常清潔效率與生活品質，實用性極高。" },
+      { id: 40, name: "可愛造型藍牙滑鼠", emoji: "🖱️", minPrice: 550, maxPrice: 950, ages: [13, 45], genders: ["unisex", "female", "male"], reason: "靜音又好握，放在辦公室用起來心情特別好。" },
+      { id: 41, name: "高級堅果養生禮盒", emoji: "🥜", minPrice: 550, maxPrice: 980, ages: [35, 120], genders: ["unisex", "male", "female"], reason: "健康低負擔的零嘴，長輩族群最愛的高質感禮物。" },
+      { id: 42, name: "運動筋膜槍(迷你款)", emoji: "💪", minPrice: 650, maxPrice: 1100, ages: [20, 65], genders: ["male", "unisex", "female"], reason: "運動後或久坐肌肉緊繃的救星，小巧方便隨身攜帶。" },
+
+      // 1000 - 2000+ 元
+      { id: 43, name: "真無線藍牙耳機", emoji: "🎧", minPrice: 990, maxPrice: 1890, ages: [13, 55], genders: ["unisex", "male", "female"], reason: "通勤與運動神器，幾乎每個人都用得上，非常體面。" },
+      { id: 44, name: "復古底片相機/拍立得", emoji: "📷", minPrice: 1200, maxPrice: 2500, ages: [15, 38], genders: ["unisex", "female", "male"], reason: "記錄聖誕派對與旅遊回憶的超人氣禮物，文青最愛！" },
+      { id: 45, name: "融蠟燈組（含香氛）", emoji: "🪔", minPrice: 950, maxPrice: 1680, ages: [20, 50], genders: ["female", "unisex"], reason: "無明火更安全，還能當床頭小夜燈，質感滿分的夢幻禮物。" },
+      { id: 46, name: "快煮壺/迷你電煮鍋", emoji: "🍲", minPrice: 800, maxPrice: 1500, ages: [18, 45], genders: ["unisex", "female", "male"], reason: "外宿族或小資族冬天煮泡麵、煮火鍋的神器，超實用。" },
+      { id: 47, name: "智慧溫控保溫杯", emoji: "🌡️", minPrice: 1000, maxPrice: 1800, ages: [22, 65], genders: ["unisex", "male", "female"], reason: "可以精準顯示水溫，泡茶、泡咖啡或給長輩用都非常安全。" },
+      { id: 48, name: "高級專櫃護膚禮盒", emoji: "🎀", minPrice: 1000, maxPrice: 2000, ages: [22, 65], genders: ["female"], reason: "冬天滋潤保養必備，拆開看到品牌盒子就覺得超有誠意。" },
+      { id: 49, name: "機械式電競鍵盤", emoji: "⌨️", minPrice: 1100, maxPrice: 2200, ages: [15, 40], genders: ["male", "unisex"], reason: "打字手感清脆療癒，遊戲玩家與工程師的夢幻逸品。" },
+      { id: 50, name: "雙人份電烤盤/鬆餅機", emoji: "🧇", minPrice: 1000, maxPrice: 1800, ages: [22, 55], genders: ["unisex", "female", "male"], reason: "假日早上在家做鬆餅或晚上烤肉，增添居家生活樂趣。" },
+      { id: 51, name: "多功能血壓計/健康手環", emoji: "⌚", minPrice: 1100, maxPrice: 2000, ages: [40, 120], genders: ["unisex", "male", "female"], reason: "隨時關注睡眠與健康數據，送給長輩最能表達關心。" },
+      { id: 52, name: "兒童益智繪畫禮盒", emoji: "🎨", minPrice: 300, maxPrice: 700, ages: [0, 12], genders: ["unisex", "female", "male"], reason: "豐富色彩激發小朋友創造力，寒假在家也能玩得很開心。" },
+      { id: 53, name: "遙控特技車/可愛機器人", emoji: "🤖", minPrice: 450, maxPrice: 1000, ages: [0, 12], genders: ["male", "unisex"], reason: "小朋友收到絕對尖叫的經典玩具，聖誕樹下最吸睛！" },
+      { id: 54, name: "大抱枕/聯名絨毛娃娃", emoji: "🧸", minPrice: 350, maxPrice: 800, ages: [0, 25], genders: ["female", "unisex"], reason: "抱起來軟綿綿超療癒，冬天睡覺或看電視的好夥伴。" }
+    ];
+
+    // 為所有好禮物補上 type: "good"
+    GIFT_DATABASE.forEach(g => { g.type = "good"; });
+
+    // 惡魔壞禮物／地獄搞笑禮物資料庫（共 26 種）
+    const BAD_GIFTS = [
+      { id: 101, type: "bad", name: "一箱抽取式衛生紙", emoji: "🧻", minPrice: 150, maxPrice: 380, ages: [0, 120], genders: ["unisex", "male", "female"], reason: "打開以為是大禮盒，結果是一箱衛生紙…雖然超沒驚喜但真的超實用！" },
+      { id: 102, type: "bad", name: "超厚全空白筆記本", emoji: "📓", minPrice: 80, maxPrice: 250, ages: [0, 120], genders: ["unisex", "male", "female"], reason: "附上紙條寫「你的人生由你自己書寫」，瞬間變得又廢又哲學。" },
+      { id: 103, type: "bad", name: "巨型黑色大塑膠袋捲", emoji: "🗑️", minPrice: 50, maxPrice: 200, ages: [12, 120], genders: ["unisex", "male", "female"], reason: "大掃除剛好用得上，但交換禮物抽到真的會哭笑不得。" },
+      { id: 104, type: "bad", name: "1元硬幣豪華紅包", emoji: "🧧", minPrice: 1, maxPrice: 150, ages: [0, 120], genders: ["unisex", "male", "female"], reason: "包裝得像精品一樣厚，結果裡面只有一個1元硬幣跟一句聖誕快樂。" },
+      { id: 105, type: "bad", name: "逼真紅磚頭造型抱枕", emoji: "🧱", minPrice: 200, maxPrice: 480, ages: [10, 60], genders: ["unisex", "male", "female"], reason: "遠看像工地搬來的磚頭，抱起來軟綿綿，拿來防身(?)也很搞笑。" },
+      { id: 106, type: "bad", name: "純淨新鮮空氣罐頭", emoji: "🥫", minPrice: 100, maxPrice: 300, ages: [10, 120], genders: ["unisex", "male", "female"], reason: "標榜來自阿里山或北海道的新鮮空氣，打開聞起來就是你家客廳的味道。" },
+      { id: 107, type: "bad", name: "只有單隻的聖誕襪", emoji: "🧦", minPrice: 50, maxPrice: 200, ages: [0, 120], genders: ["unisex", "male", "female"], reason: "另一隻去哪了？沒有人知道，就像你消失在洗衣機裡的襪子一樣。" },
+      { id: 108, type: "bad", name: "超醜長輩圖冰箱磁鐵", emoji: "🧲", minPrice: 100, maxPrice: 280, ages: [15, 120], genders: ["unisex", "male", "female"], reason: "上面印著「認同請分享」、「平安喜樂」字體閃閃發亮，貼冰箱超搶眼。" },
+      { id: 109, type: "bad", name: "寫滿謝謝惠顧刮刮卡", emoji: "🎫", minPrice: 50, maxPrice: 250, ages: [12, 120], genders: ["unisex", "male", "female"], reason: "體驗連續刮開十次「謝謝惠顧」的絕望感，笑果直接拉滿！" },
+      { id: 110, type: "bad", name: "香菜口味零食大禮包", emoji: "🌿", minPrice: 150, maxPrice: 450, ages: [10, 80], genders: ["unisex", "male", "female"], reason: "喜歡香菜的人的天堂，討厭香菜的人的終極惡夢！" },
+      { id: 111, type: "bad", name: "整人逼真蟑螂抱枕", emoji: "🪳", minPrice: 220, maxPrice: 550, ages: [8, 45], genders: ["unisex", "male", "female"], reason: "拆開包裝的瞬間全場尖叫指數 100%，記得先確認朋友不會翻臉。" },
+      { id: 112, type: "bad", name: "200元全換成1元硬幣", emoji: "🪙", minPrice: 200, maxPrice: 300, ages: [10, 120], genders: ["unisex", "male", "female"], reason: "沉甸甸的一大袋超有誠意，拿去超商買東西店員一定會瞪你。" },
+      { id: 113, type: "bad", name: "過期日曆風格筆記本", emoji: "📅", minPrice: 100, maxPrice: 280, ages: [15, 80], genders: ["unisex", "male", "female"], reason: "讓收到的人每天都能懷念過去的時光，順便提醒他一年又過去了。" },
+      { id: 114, type: "bad", name: "台灣經典紅色塑膠凳", emoji: "🪑", minPrice: 120, maxPrice: 350, ages: [12, 120], genders: ["unisex", "male", "female"], reason: "辦桌、排隊、打麻將神器，拿回家爸爸媽媽可能會覺得你很孝順。" },
+      { id: 115, type: "bad", name: "夜市套圈圈神秘戰利品", emoji: "🎪", minPrice: 100, maxPrice: 350, ages: [0, 60], genders: ["unisex", "male", "female"], reason: "集結了夜市老闆也不知道誰會需要的擺飾，充滿懷舊的復古感。" },
+      { id: 116, type: "bad", name: "超辣魔鬼椒挑戰糖果", emoji: "🌶️", minPrice: 150, maxPrice: 400, ages: [15, 50], genders: ["unisex", "male", "female"], reason: "派對現場馬上就能開一局懲罰遊戲，記得先準備好牛奶解辣。" },
+      { id: 117, type: "bad", name: "超巨型長條菜瓜布", emoji: "🧽", minPrice: 100, maxPrice: 280, ages: [18, 120], genders: ["unisex", "male", "female"], reason: "洗碗、刷牆、當圍巾(?)都可以，實用度滿分但顏值零分。" },
+      { id: 118, type: "bad", name: "鹹魚造型筆袋/拖鞋", emoji: "🐟", minPrice: 180, maxPrice: 450, ages: [8, 45], genders: ["unisex", "male", "female"], reason: "穿上它或放在桌上，完美詮釋「我就想當一條鹹魚」的人生態度。" },
+      { id: 119, type: "bad", name: "整人尖叫雞(大號版)", emoji: "🐔", minPrice: 150, maxPrice: 380, ages: [0, 60], genders: ["unisex", "male", "female"], reason: "只要一捏就能響徹整個客廳，是派對上最吵也最歡樂的存在。" },
+      { id: 120, type: "bad", name: "超大顆假鑽戒道具", emoji: "💍", minPrice: 180, maxPrice: 450, ages: [15, 50], genders: ["unisex", "male", "female"], reason: "用高級戒指盒裝起來，打開閃瞎眾人，適合喜歡演偶像劇的朋友。" },
+      { id: 121, type: "bad", name: "發光搞笑鼻毛剪套組", emoji: "✂️", minPrice: 250, maxPrice: 550, ages: [18, 65], genders: ["male", "unisex"], reason: "附LED燈的修容神器，暗示對方要注意儀容(?)，實用又欠揍。" },
+      { id: 122, type: "bad", name: "工地反光背心與安全帽", emoji: "👷", minPrice: 300, maxPrice: 650, ages: [18, 60], genders: ["unisex", "male", "female"], reason: "夜間騎車或跨年人擠人超安全，全場最亮的仔就是你！" },
+      { id: 123, type: "bad", name: "一整箱科學麵/王子麵", emoji: "🍜", minPrice: 280, maxPrice: 580, ages: [0, 65], genders: ["unisex", "male", "female"], reason: "重量跟體積都超嚇人，雖然很廢但半夜肚子餓一定會感謝你。" },
+      { id: 124, type: "bad", name: "巨大馬桶造型馬克杯", emoji: "🚽", minPrice: 250, maxPrice: 550, ages: [12, 50], genders: ["unisex", "male", "female"], reason: "拿這個杯子泡熱可可或吃咖哩，視覺衝擊力直接破表！" },
+      { id: 125, type: "bad", name: "超重啞鈴造型水壺", emoji: "🏋️", minPrice: 350, maxPrice: 750, ages: [16, 55], genders: ["male", "unisex"], reason: "喝水兼練二頭肌，貼心提醒朋友新年該開始減肥健身了。" },
+      { id: 126, type: "bad", name: "巨型充氣恐龍裝", emoji: "🦖", minPrice: 600, maxPrice: 1200, ages: [12, 45], genders: ["unisex", "male", "female"], reason: "收到當場必須穿起來跳舞，保證成為今年聖誕節最難忘的傳說！" }
+    ];
+
+    GIFT_DATABASE.push(...BAD_GIFTS);
+
+    /* ==========================================================================
+       2. 應用程式狀態管理
+       ========================================================================== */
+    let activeGifts = [];        // 目前放在轉盤上的禮物清單
+    let removedGifts = [];       // 使用者選擇暫時移除的禮物
+    let decidedGifts = [];       // 使用者按下「好，我要這個」決定的禮物
+    let currentWinningGift = null;
+    let isSpinning = false;
+    let currentRotation = 0;     // 轉盤目前旋轉角度（弧度）
+    let soundEnabled = true;
+
+    // 聖誕配色扇形色票
+    const WHEEL_COLORS = [
+      "#B91C1C", // 聖誕紅
+      "#166534", // 聖誕綠
+      "#D97706", // 暖金色
+      "#991B1B", // 深紅
+      "#14532D", // 深松綠
+      "#B45309"  // 琥珀金
+    ];
+
+    /* ==========================================================================
+       3. Tone.js 音效模組
+       ========================================================================== */
+    let tickSynth = null;
+    let winSynth = null;
+
+    function initAudio() {
+      if (!tickSynth && typeof Tone !== "undefined") {
+        tickSynth = new Tone.MembraneSynth({
+          pitchDecay: 0.01,
+          octaves: 2,
+          envelope: { attack: 0.001, decay: 0.05, sustain: 0 }
+        }).toDestination();
+        tickSynth.volume.value = -12;
+
+        winSynth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "triangle" },
+          envelope: { attack: 0.02, decay: 0.3, sustain: 0.1, release: 0.8 }
+        }).toDestination();
+        winSynth.volume.value = -8;
+      }
+    }
+
+    function playTickSound() {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (Tone.context.state !== "running") Tone.context.resume();
+        tickSynth.triggerAttackRelease("C5", "32n");
+      } catch (e) {}
+    }
+
+    function playWinSound() {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (Tone.context.state !== "running") Tone.context.resume();
+        const now = Tone.now();
+        winSynth.triggerAttackRelease("C5", "8n", now);
+        winSynth.triggerAttackRelease("E5", "8n", now + 0.1);
+        winSynth.triggerAttackRelease("G5", "8n", now + 0.2);
+        winSynth.triggerAttackRelease("C6", "2n", now + 0.3);
+      } catch (e) {}
+    }
+
+    /* ==========================================================================
+       4. DOM 元素參考
+       ========================================================================== */
+    const ageSelect = document.getElementById("ageSelect");
+    const customAgeContainer = document.getElementById("customAgeContainer");
+    const customAgeInput = document.getElementById("customAgeInput");
+    const minPriceInput = document.getElementById("minPrice");
+    const maxPriceInput = document.getElementById("maxPrice");
+    const filterForm = document.getElementById("filterForm");
+    const filterNotice = document.getElementById("filterNotice");
+    const wheelCount = document.getElementById("wheelCount");
+    const toggleListBtn = document.getElementById("toggleListBtn");
+    const giftListContainer = document.getElementById("giftListContainer");
+    const listArrow = document.getElementById("listArrow");
+    const dbCountBadge = document.getElementById("dbCountBadge");
+
+    const wheelCanvas = document.getElementById("wheelCanvas");
+    const wheelCtx = wheelCanvas.getContext("2d");
+    const spinBtn = document.getElementById("spinBtn");
+    const spinHint = document.getElementById("spinHint");
+    const restoreRemovedBtn = document.getElementById("restoreRemovedBtn");
+
+    const resultModal = document.getElementById("resultModal");
+    const modalEmoji = document.getElementById("modalEmoji");
+    const modalTypeBadge = document.getElementById("modalTypeBadge");
+    const modalGiftName = document.getElementById("modalGiftName");
+    const modalGiftPrice = document.getElementById("modalGiftPrice");
+    const modalGiftReason = document.getElementById("modalGiftReason");
+    const removeIfReject = document.getElementById("removeIfReject");
+    const rejectBtn = document.getElementById("rejectBtn");
+    const acceptBtn = document.getElementById("acceptBtn");
+
+    const decidedSection = document.getElementById("decidedSection");
+    const decidedList = document.getElementById("decidedList");
+    const clearDecidedBtn = document.getElementById("clearDecidedBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+    const soundIcon = document.getElementById("soundIcon");
+    const soundLabel = document.getElementById("soundLabel");
+
+    dbCountBadge.textContent = `內建 ${GIFT_DATABASE.length} 種禮物`;
+
+    /* ==========================================================================
+       5. 篩選邏輯與產生轉盤清單
+       ========================================================================== */
+    function getAgeRange() {
+      const val = ageSelect.value;
+      if (val === "all") return [0, 120];
+      if (val === "custom") {
+        const age = Math.max(0, Math.min(120, parseInt(customAgeInput.value, 10) || 25));
+        return [age, age];
+      }
+      const [min, max] = val.split("-").map(Number);
+      return [min, max];
+    }
+
+    function getSelectedGenders() {
+      const checked = Array.from(document.querySelectorAll('input[name="gender"]:checked')).map(el => el.value);
+      return checked.length > 0 ? checked : ["male", "female", "unisex"];
+    }
+
+    function getSelectedGiftType() {
+      const checked = document.querySelector('input[name="giftType"]:checked');
+      return checked ? checked.value : "good";
+    }
+
+    function showNotice(msg, isWarning = false) {
+      filterNotice.innerHTML = msg;
+      filterNotice.classList.remove("hidden", "bg-amber-50", "border-amber-300", "text-amber-900", "bg-green-50", "border-green-300", "text-green-900");
+      if (isWarning) {
+        filterNotice.classList.add("bg-amber-50", "border-amber-300", "text-amber-900");
+      } else {
+        filterNotice.classList.add("bg-green-50", "border-green-300", "text-green-900");
+      }
+    }
+
+    function filterGifts(showAlert = true) {
+      const [minAge, maxAge] = getAgeRange();
+      const selectedGenders = getSelectedGenders();
+      const giftType = getSelectedGiftType();
+      let minP = parseInt(minPriceInput.value, 10) || 0;
+      let maxP = parseInt(maxPriceInput.value, 10) || 50000;
+
+      if (minP > maxP) {
+        [minP, maxP] = [maxP, minP];
+        minPriceInput.value = minP;
+        maxPriceInput.value = maxP;
+      }
+
+      // 依禮物類型先取得候選池
+      const typePool = giftType === "mix"
+        ? GIFT_DATABASE
+        : GIFT_DATABASE.filter(g => g.type === giftType);
+
+      // 1. 嚴格篩選：價格重疊、年齡重疊、性別符合
+      let filtered = typePool.filter(g => {
+        const priceMatch = g.maxPrice >= minP && g.minPrice <= maxP;
+        const ageMatch = g.ages[1] >= minAge && g.ages[0] <= maxAge;
+        const genderMatch = g.genders.some(gd => selectedGenders.includes(gd));
+        return priceMatch && ageMatch && genderMatch;
+      });
+
+      const typeLabel = giftType === "good" ? "😇 天使好禮物" : giftType === "bad" ? "😈 惡魔壞禮物" : "🎲 隨機混搭禮物";
+      let noticeMsg = `✅ 已為你篩選出 <strong>${filtered.length}</strong> 種「${typeLabel}」！`;
+      let isWarning = false;
+
+      // 2. 若符合數量不足 4 個，自動放寬條件補齊
+      if (filtered.length < 4) {
+        isWarning = true;
+        const relaxedPrice = typePool.filter(g => {
+          const ageMatch = g.ages[1] >= minAge && g.ages[0] <= maxAge;
+          const genderMatch = g.genders.some(gd => selectedGenders.includes(gd));
+          return ageMatch && genderMatch;
+        }).sort((a, b) => {
+          const mid = (minP + maxP) / 2;
+          const diffA = Math.abs((a.minPrice + a.maxPrice) / 2 - mid);
+          const diffB = Math.abs((b.minPrice + b.maxPrice) / 2 - mid);
+          return diffA - diffB;
+        });
+
+        const existingIds = new Set(filtered.map(g => g.id));
+        for (const item of relaxedPrice) {
+          if (filtered.length >= 6) break;
+          if (!existingIds.has(item.id)) {
+            filtered.push(item);
+            existingIds.add(item.id);
+          }
+        }
+
+        if (filtered.length < 4) {
+          for (const item of typePool) {
+            if (filtered.length >= 6) break;
+            if (!existingIds.has(item.id)) {
+              filtered.push(item);
+              existingIds.add(item.id);
+            }
+          }
+        }
+
+        noticeMsg = `💡 原本條件較嚴格，已自動為你放寬並補齊至 <strong>${filtered.length}</strong> 種相近的「${typeLabel}」，讓轉盤更有趣！`;
+      }
+
+      // 限制轉盤最多 12 個扇形，保持文字清晰好讀
+      if (filtered.length > 12) {
+        filtered = filtered.sort(() => Math.random() - 0.5).slice(0, 12);
+        noticeMsg = `✨ 符合條件的「${typeLabel}」很多，隨機精選了 <strong>12</strong> 種放進轉盤！（再按一次可換一批）`;
+      }
+
+      activeGifts = filtered;
+      removedGifts = [];
+      updateRestoreButton();
+      renderGiftList();
+      drawWheel();
+
+      if (showAlert) {
+        showNotice(noticeMsg, isWarning);
+      }
+    }
+
+    function renderGiftList() {
+      wheelCount.textContent = activeGifts.length;
+      if (activeGifts.length === 0) {
+        giftListContainer.innerHTML = `<div class="text-center text-sm text-gray-500 py-3">轉盤目前是空的，請重新產生推薦！</div>`;
+        return;
+      }
+      giftListContainer.innerHTML = activeGifts.map((g, idx) => `
+        <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-amber-200/80 shadow-sm text-xs sm:text-sm">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background:${WHEEL_COLORS[idx % WHEEL_COLORS.length]}"></span>
+            <span class="text-xs px-1.5 py-0.5 rounded-full font-bold shrink-0 ${g.type === 'bad' ? 'bg-purple-100 text-purple-800' : 'bg-green-100 text-green-800'}">${g.type === 'bad' ? '😈 壞' : '😇 好'}</span>
+            <span class="text-base">${g.emoji}</span>
+            <span class="font-bold text-gray-800 truncate">${g.name}</span>
+          </div>
+          <span class="text-amber-800 font-semibold whitespace-nowrap ml-2">$${g.minPrice}-${g.maxPrice}</span>
+        </div>
+      `).join("");
+    }
+
+    function updateRestoreButton() {
+      if (removedGifts.length > 0) {
+        restoreRemovedBtn.classList.remove("hidden");
+        restoreRemovedBtn.textContent = `🔄 恢復已排除的禮物 (${removedGifts.length})`;
+      } else {
+        restoreRemovedBtn.classList.add("hidden");
+      }
+    }
+
+    /* ==========================================================================
+       6. Canvas 轉盤繪製與旋轉動畫
+       ========================================================================== */
+    function resizeWheelCanvas() {
+      const container = wheelCanvas.parentElement;
+      const size = Math.min(container.clientWidth, 440);
+      const dpr = window.devicePixelRatio || 1;
+      wheelCanvas.width = size * dpr;
+      wheelCanvas.height = size * dpr;
+      wheelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const dpr = window.devicePixelRatio || 1;
+      const size = wheelCanvas.width / dpr;
+      if (size <= 0) return;
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 12;
+
+      wheelCtx.clearRect(0, 0, size, size);
+
+      if (activeGifts.length === 0) return;
+
+      const arc = (2 * Math.PI) / activeGifts.length;
+
+      // 繪製外框金邊
+      wheelCtx.save();
+      wheelCtx.beginPath();
+      wheelCtx.arc(cx, cy, radius + 8, 0, 2 * Math.PI);
+      wheelCtx.fillStyle = "#D4AF37";
+      wheelCtx.fill();
+      wheelCtx.restore();
+
+      // 繪製各個扇形
+      activeGifts.forEach((gift, i) => {
+        const startAngle = currentRotation + i * arc;
+        const endAngle = startAngle + arc;
+
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(cx, cy);
+        wheelCtx.arc(cx, cy, radius, startAngle, endAngle);
+        wheelCtx.closePath();
+        // 惡魔壞禮物使用紫紅／深紫配色區分，好禮物維持聖誕紅綠金
+        wheelCtx.fillStyle = gift.type === "bad"
+          ? (i % 2 === 0 ? "#6B21A8" : "#4C1D95")
+          : WHEEL_COLORS[i % WHEEL_COLORS.length];
+        wheelCtx.fill();
+        wheelCtx.lineWidth = 2;
+        wheelCtx.strokeStyle = "#FEF3C7";
+        wheelCtx.stroke();
+
+        // 繪製文字與 Emoji
+        wheelCtx.save();
+        wheelCtx.translate(cx, cy);
+        wheelCtx.rotate(startAngle + arc / 2);
+        wheelCtx.textAlign = "right";
+        wheelCtx.fillStyle = "#FFFBEB";
+
+        // 依扇形數量調整字體大小
+        const fontSize = activeGifts.length > 10 ? 11 : activeGifts.length > 7 ? 12.5 : 14;
+        wheelCtx.font = `bold ${fontSize}px 'Noto Sans TC', sans-serif`;
+
+        // 截短過長名稱並顯示好壞標籤
+        const maxTextLen = activeGifts.length > 9 ? 6 : 7;
+        let displayName = gift.name;
+        if (displayName.length > maxTextLen) {
+          displayName = displayName.slice(0, maxTextLen) + "…";
+        }
+        const typeMark = gift.type === "bad" ? "😈" : "😇";
+        wheelCtx.shadowColor = "rgba(0,0,0,0.45)";
+        wheelCtx.shadowBlur = 3;
+        wheelCtx.fillText(`${typeMark}${displayName} ${gift.emoji}`, radius - 14, fontSize / 3);
+        wheelCtx.restore();
+      });
+
+      // 外框聖誕小燈泡裝飾點
+      const dotCount = 24;
+      for (let i = 0; i < dotCount; i++) {
+        const angle = (i / dotCount) * Math.PI * 2;
+        const dx = cx + Math.cos(angle) * (radius + 4);
+        const dy = cy + Math.sin(angle) * (radius + 4);
+        wheelCtx.beginPath();
+        wheelCtx.arc(dx, dy, 3, 0, Math.PI * 2);
+        wheelCtx.fillStyle = i % 2 === 0 ? "#FFFFFF" : "#FDE68A";
+        wheelCtx.fill();
+      }
+    }
+
+    function spinWheel() {
+      if (isSpinning || activeGifts.length === 0) return;
+
+      isSpinning = true;
+      spinHint.classList.add("opacity-0");
+
+      const spinDuration = 4200 + Math.random() * 1200; // 4.2 ~ 5.4 秒
+      const extraSpins = (5 + Math.floor(Math.random() * 4)) * 2 * Math.PI;
+      const randomOffset = Math.random() * 2 * Math.PI;
+      const startRotation = currentRotation;
+      const targetRotation = startRotation + extraSpins + randomOffset;
+
+      const startTime = performance.now();
+      let lastSegmentIndex = -1;
+      const arc = (2 * Math.PI) / activeGifts.length;
+
+      function animateSpin(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / spinDuration, 1);
+
+        // Ease-out cubic 減速曲線
+        const eased = 1 - Math.pow(1 - progress, 3);
+        currentRotation = startRotation + (targetRotation - startRotation) * eased;
+
+        // 計算指針經過哪個扇形以播放音效
+        const pointerAngle = (3 * Math.PI / 2 - (currentRotation % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        const currentSegIdx = Math.floor(pointerAngle / arc) % activeGifts.length;
+        if (currentSegIdx !== lastSegmentIndex) {
+          lastSegmentIndex = currentSegIdx;
+          playTickSound();
+        }
+
+        drawWheel();
+
+        if (progress < 1) {
+          requestAnimationFrame(animateSpin);
+        } else {
+          isSpinning = false;
+          spinHint.classList.remove("opacity-0");
+          currentWinningGift = activeGifts[currentSegIdx];
+          playWinSound();
+          openResultModal(currentWinningGift);
+        }
+      }
+
+      requestAnimationFrame(animateSpin);
+    }
+
+    /* ==========================================================================
+       7. 抽中彈窗與決定紀錄
+       ========================================================================== */
+    function openResultModal(gift) {
+      modalEmoji.textContent = gift.emoji;
+      if (gift.type === "bad") {
+        modalTypeBadge.textContent = "😈 惡魔壞禮物（整人/搞笑）";
+        modalTypeBadge.className = "inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-bold mb-2";
+      } else {
+        modalTypeBadge.textContent = "😇 天使好禮物（實用/貼心）";
+        modalTypeBadge.className = "inline-block px-3 py-1 rounded-full bg-green-100 text-green-800 text-xs font-bold mb-2";
+      }
+      modalGiftName.textContent = gift.name;
+      modalGiftPrice.textContent = `$${gift.minPrice} ~ $${gift.maxPrice} 元`;
+      modalGiftReason.textContent = gift.reason;
+      removeIfReject.checked = false;
+
+      resultModal.classList.remove("hidden");
+      resultModal.classList.add("flex");
+    }
+
+    function closeResultModal() {
+      resultModal.classList.add("hidden");
+      resultModal.classList.remove("flex");
+    }
+
+    function renderDecidedList() {
+      if (decidedGifts.length === 0) {
+        decidedSection.classList.add("hidden");
+        return;
+      }
+      decidedSection.classList.remove("hidden");
+      decidedList.innerHTML = decidedGifts.map((g, i) => `
+        <div class="flex items-center justify-between ${g.type === 'bad' ? 'bg-purple-50 border-purple-200' : 'bg-green-50 border-green-200'} border px-4 py-3 rounded-2xl">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="text-2xl">${g.emoji}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-gray-900 text-sm sm:text-base truncate">
+                <span class="mr-1">${g.type === 'bad' ? '😈' : '😇'}</span>${g.name}
+              </div>
+              <div class="text-xs ${g.type === 'bad' ? 'text-purple-800' : 'text-green-800'} font-medium">預估 $${g.minPrice} ~ $${g.maxPrice} 元</div>
+            </div>
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full ${g.type === 'bad' ? 'bg-purple-200 text-purple-900' : 'bg-green-200 text-green-900'} shrink-0 ml-2">已決定 #${i + 1}</span>
+        </div>
+      `).join("");
+    }
+
+    /* ==========================================================================
+       8. 背景飄雪與慶祝撒花動畫
+       ========================================================================== */
+    const snowCanvas = document.getElementById("snowCanvas");
+    const snowCtx = snowCanvas.getContext("2d");
+    let snowflakes = [];
+
+    function initSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      snowflakes = Array.from({ length: 55 }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 2.8 + 1,
+        d: Math.random() * 1.2 + 0.4,
+        drift: Math.random() * 0.6 - 0.3
+      }));
+    }
+
+    function animateSnow() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      snowCtx.fillStyle = "rgba(255, 250, 240, 0.7)";
+      snowCtx.beginPath();
+      for (const f of snowflakes) {
+        snowCtx.moveTo(f.x, f.y);
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        f.y += f.d;
+        f.x += f.drift;
+        if (f.y > snowCanvas.height) {
+          f.y = -5;
+          f.x = Math.random() * snowCanvas.width;
+        }
+        if (f.x > snowCanvas.width) f.x = 0;
+        if (f.x < 0) f.x = snowCanvas.width;
+      }
+      snowCtx.fill();
+      requestAnimationFrame(animateSnow);
+    }
+
+    // 撒花慶祝
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const confettiCtx = confettiCanvas.getContext("2d");
+    let confettiPieces = [];
+    let confettiRunning = false;
+
+    function launchConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      const colors = ["#EF4444", "#22C55E", "#FBBF24", "#FFFFFF", "#F87171", "#4ADE80"];
+      confettiPieces = Array.from({ length: 120 }, () => ({
+        x: confettiCanvas.width / 2,
+        y: confettiCanvas.height / 2,
+        w: Math.random() * 10 + 5,
+        h: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 16,
+        vy: Math.random() * -14 - 4,
+        gravity: 0.35,
+        rotation: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 12
+      }));
+
+      if (!confettiRunning) {
+        confettiRunning = true;
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiPieces = confettiPieces.filter(p => p.y < confettiCanvas.height + 20);
+      for (const p of confettiPieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.rotation += p.vr;
+
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate((p.rotation * Math.PI) / 180);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        confettiCtx.restore();
+      }
+      if (confettiPieces.length > 0) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        confettiRunning = false;
+      }
+    }
+
+    /* ==========================================================================
+       9. 事件監聽綁定
+       ========================================================================== */
+    ageSelect.addEventListener("change", () => {
+      if (ageSelect.value === "custom") {
+        customAgeContainer.classList.remove("hidden");
+      } else {
+        customAgeContainer.classList.add("hidden");
+      }
+    });
+
+    document.querySelectorAll(".preset-price").forEach(btn => {
+      btn.addEventListener("click", () => {
+        minPriceInput.value = btn.dataset.min;
+        maxPriceInput.value = btn.dataset.max;
+      });
+    });
+
+    filterForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      filterGifts(true);
+    });
+
+    toggleListBtn.addEventListener("click", () => {
+      giftListContainer.classList.toggle("hidden");
+      listArrow.classList.toggle("rotate-180");
+    });
+
+    spinBtn.addEventListener("click", spinWheel);
+    wheelCanvas.addEventListener("click", spinWheel);
+
+    rejectBtn.addEventListener("click", () => {
+      if (removeIfReject.checked && currentWinningGift && activeGifts.length > 1) {
+        activeGifts = activeGifts.filter(g => g.id !== currentWinningGift.id);
+        removedGifts.push(currentWinningGift);
+        updateRestoreButton();
+        renderGiftList();
+        drawWheel();
+      }
+      closeResultModal();
+    });
+
+    acceptBtn.addEventListener("click", () => {
+      if (currentWinningGift) {
+        decidedGifts.push(currentWinningGift);
+        renderDecidedList();
+        launchConfetti();
+        playWinSound();
+      }
+      closeResultModal();
+      // 滾動至已決定區塊
+      setTimeout(() => {
+        decidedSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 200);
+    });
+
+    restoreRemovedBtn.addEventListener("click", () => {
+      activeGifts = [...activeGifts, ...removedGifts];
+      removedGifts = [];
+      updateRestoreButton();
+      renderGiftList();
+      drawWheel();
+    });
+
+    clearDecidedBtn.addEventListener("click", () => {
+      decidedGifts = [];
+      renderDecidedList();
+    });
+
+    restartBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      filterGifts(false);
+    });
+
+    soundToggleBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+      soundLabel.textContent = soundEnabled ? "音效：開啟" : "音效：關閉";
+    });
+
+    window.addEventListener("resize", () => {
+      resizeWheelCanvas();
+      initSnow();
+    });
+
+    // 初始化啟動
+    window.onload = function () {
+      initSnow();
+      animateSnow();
+      filterGifts(false);
+      resizeWheelCanvas();
+    };
+  </script>
+</body>
+</html>
+```
